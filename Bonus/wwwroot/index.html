@@ -1,0 +1,129 @@
+﻿<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <title>Анонимно гласуване</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 30px auto;
+            padding: 15px;
+            background-color: #f4f4f4;
+        }
+
+        .box {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 8px;
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #2b6cb0;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background-color: #2c5282;
+            }
+
+        .result {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Система за анонимно гласуване</h2>
+
+    <div class="box">
+        <h3>1. Гласувай</h3>
+        <label>Твоето ЕГН:</label>
+        <input type="text" id="egn" placeholder="напр. 0123456789">
+
+        <label>Избери кандидат:</label>
+        <select id="kandidat">
+            <option value="Иван Иванов">Иван Иванов</option>
+            <option value="Мария Петрова">Мария Петрова</option>
+            <option value="Георги Георгиев">Георги Георгиев</option>
+        </select>
+
+        <button onclick="glasuvai()">Пусни глас</button>
+        <div id="voteMsg" class="result"></div>
+    </div>
+
+    <div class="box">
+        <h3>2. Провери своя глас</h3>
+        <label>Въведи код за проследяване:</label>
+        <input type="text" id="checkKod" placeholder="напр. A1B2C3D4">
+        <button onclick="proveri()">Провери</button>
+        <div id="checkMsg" class="result"></div>
+    </div>
+
+    <div class="box">
+        <h3>3. Текущи резултати</h3>
+        <button onclick="pokajiRezultati()">Обнови резултатите</button>
+        <div id="resultsMsg" class="result"></div>
+    </div>
+
+    <script>
+        async function glasuvai() {
+            const egn = document.getElementById("egn").value;
+            const kandidat = document.getElementById("kandidat").value;
+            const msgDiv = document.getElementById("voteMsg");
+
+            const response = await fetch("/vote", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ egn: egn, kandidat: kandidat })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                msgDiv.style.color = "green";
+                msgDiv.innerHTML = data.message + "<br>Код за проследяване: " + data.trackingCode;
+            } else {
+                const errorText = await response.text();
+                msgDiv.style.color = "red";
+                msgDiv.innerText = errorText;
+            }
+        }
+
+        async function proveri() {
+            const kod = document.getElementById("checkKod").value;
+            const msgDiv = document.getElementById("checkMsg");
+
+            const response = await fetch("/check?kod=" + encodeURIComponent(kod));
+            const text = await response.text();
+
+            msgDiv.style.color = response.ok ? "green" : "red";
+            msgDiv.innerText = text.replace(/"/g, ""); 
+        }
+
+        async function pokajiRezultati() {
+            const msgDiv = document.getElementById("resultsMsg");
+            const response = await fetch("/results");
+            const data = await response.json();
+
+            msgDiv.innerHTML =
+                "Иван Иванов: " + data.ivan + " гласа<br>" +
+                "Мария Петрова: " + data.maria + " гласа<br>" +
+                "Георги Георгиев: " + data.georgi + " гласа<br>" +
+                "Общо гласували: " + data.total;
+        }
+    </script>
+
+</body>
+</html>
